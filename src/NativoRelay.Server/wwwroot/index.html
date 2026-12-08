@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1e32">
+  <meta name="description" content="Control your private relay workers from a phone.">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <title>NativoAgent · Private Relay</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui,-apple-system,'Segoe UI',sans-serif; background:#0c1525; color:#eef5ff; }
+    * { box-sizing:border-box; } body {margin:0; } main {max-width:710px;margin:auto;padding:22px 16px 90px;}
+    header{display:flex;align-items:center;gap:12px;margin-bottom:23px;} header img{width:52px;height:52px;} h1{font-size:1.5rem;margin:0;} h2{font-size:1rem;margin:0 0 14px;}
+    .hint{color:#acc0d8;font-size:.89rem;line-height:1.48;} .panel{border:1px solid #334761;background:#17253a;border-radius:18px;padding:19px;margin-bottom:16px;box-shadow:0 8px 22px #0002;}
+    label{display:block;font-size:.88rem;color:#d7e5f8;margin-top:12px;margin-bottom:6px;} input,select,textarea{width:100%;min-height:44px;background:#0c192a;border:1px solid #405671;color:white;border-radius:10px;padding:11px;font:inherit;}
+    textarea{min-height:100px;resize:vertical;} button{background:#327ce6;color:white;border:0;border-radius:10px;padding:12px 16px;font-size:.99rem;font-weight:650;cursor:pointer;min-height:44px;} button.secondary{background:#304258;} button:disabled{opacity:.45;cursor:not-allowed;} .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;} pre{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45;font-size:.86rem;color:#d5e7fb;margin:0;} .result-image{display:block;width:100%;max-height:480px;object-fit:contain;border-radius:8px;} .status{font-weight:600;color:#8bdabb;} .warn{color:#ffd6a6;}
+  </style>
+</head>
+<body>
+<main>
+<header><img src="/icon.svg" alt=""><div><h1>NativoAgent · Private Relay</h1><div class="hint">Private remote control · experimental</div></div></header>
+<section class="panel">
+ <h2>1. Authentication</h2>
+ <p class="hint">Enter your operator token. It remains only in this open page and is not saved on the device.</p>
+ <label for="token">Operator token</label><input id="token" type="password" autocomplete="off" placeholder="NATIVO_RELAY_PHONE_TOKEN">
+ <div class="actions"><button id="connect">Connect and list workers</button><button class="secondary" id="clear">Disconnect</button></div>
+ <p id="connection" class="hint">Not connected.</p>
+</section>
+<section class="panel">
+ <h2>2. Worker node</h2>
+ <label for="device">Computer</label><select id="device"><option value="">Connect first</option></select>
+ <p class="hint" id="nodehint">The worker computer must be running NativoRelay.Worker.</p>
+</section>
+<section class="panel">
+ <h2>3. Submit an action</h2>
+ <label for="action">Action</label>
+ <select id="action">
+  <option value="system.info">System information</option>
+  <option value="gpu.info">GPU information</option>
+  <option value="projects.list">List projects</option>
+  <option value="browser.open">Browser · open URL</option>
+  <option value="browser.read">Browser · read page</option>
+  <option value="browser.screenshot">Browser · screenshot</option>
+  <option value="browser.click">Browser · click</option>
+  <option value="browser.fill">Browser · fill</option>
+  <option value="shell.run">PowerShell/Bash · run command (opt-in)</option>
+ </select>
+ <div id="urlGroup" hidden><label for="url">URL HTTP/HTTPS</label><input id="url" placeholder="https://example.org" inputmode="url"></div>
+ <div id="selectorGroup" hidden><label for="selector">CSS selector</label><input id="selector" placeholder="button[type=submit]"></div>
+ <div id="valueGroup" hidden><label for="value">Text to enter</label><input id="value"></div>
+ <div id="commandGroup" hidden><label for="command">Remote command</label><textarea id="command" placeholder="Get-Location"></textarea><p class="hint warn">Remote commands require NATIVO_REMOTE_SHELL=on and local worker approval.</p></div>
+ <p class="hint" id="sensitive" hidden>The worker will request confirmation before clicking or filling.</p>
+ <div class="actions"><button id="send" disabled>Run on worker</button></div>
+</section>
+<section class="panel">
+ <h2>Attachments (optional web test)</h2>
+ <p class="hint">The native Android/Windows app has a dedicated upload interface. This page can test the API.</p>
+ <input id="attachment" type="file" accept=".png,.jpg,.jpeg,.webp,.pdf,.txt,.md,.csv,.json,.cs,.csproj,.xaml,.js,.ts,.tsx,.jsx,.py,.html,.css,.xml,.yaml,.yml,.sql,.log,.mp4,.webm,.mov" />
+ <div class="actions"><button id="upload" disabled>Upload to relay</button></div>
+ <pre id="uploadResult" style="margin-top:12px"></pre>
+</section>
+<section class="panel" aria-live="polite">
+ <h2>Result</h2><div id="jobStatus" class="status">No task submitted.</div>
+ <pre id="output" style="margin-top:12px"></pre><img id="screenshot" class="result-image" alt="Remote browser screenshot" hidden>
+</section>
+<p class="hint">This dashboard sends selected actions to private workers. It is not affiliated with OpenClaw and does not include AI chat. Use private HTTPS; never expose the HTTP relay to the public internet.</p>
+</main>
+<script type="module" src="/app.js"></script>
+</body></html>

@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="NativoAgent.Mobile.MainPage" Title="NativoAgent · Private Relay" BackgroundColor="#101828">
+ <ScrollView><VerticalStackLayout Padding="20,18" Spacing="14">
+  <Label Text="NativoAgent" FontSize="30" FontAttributes="Bold" TextColor="#F8FAFC" />
+  <Label Text="NativoRelay · Android &amp; Windows · Tailscale HTTPS" TextColor="#B4C6DE" FontSize="13" />
+  <Border BackgroundColor="#19263B" Stroke="#334760" StrokeShape="RoundRectangle 16" Padding="16">
+   <VerticalStackLayout Spacing="8">
+    <Label Text="Private connection" FontSize="17" FontAttributes="Bold" TextColor="#F8FAFC" />
+    <Entry x:Name="UrlEntry" Placeholder="https://your-relay.tailnet.ts.net/" Keyboard="Url" BackgroundColor="#253751" TextColor="#F8FAFC" PlaceholderColor="#B4C6DE" />
+    <Entry x:Name="TokenEntry" Placeholder="Operator token" IsPassword="True" BackgroundColor="#253751" TextColor="#F8FAFC" PlaceholderColor="#B4C6DE" />
+    <Button Text="Connect and list devices" Clicked="ConnectClicked" BackgroundColor="#3579D9" TextColor="White" />
+    <Label x:Name="ConnectionLabel" Text="Not connected" TextColor="#B4C6DE" />
+   </VerticalStackLayout>
+  </Border>
+  <Border BackgroundColor="#19263B" Stroke="#334760" StrokeShape="RoundRectangle 16" Padding="16">
+   <VerticalStackLayout Spacing="10">
+    <Label Text="AI chat" FontSize="20" FontAttributes="Bold" TextColor="#F8FAFC" />
+    <Label Text="Chat history is shared across your connected devices. Select any part of a response to copy it." FontSize="12" TextColor="#B4C6DE" />
+    <HorizontalStackLayout Spacing="7">
+     <Picker x:Name="ChatPicker" Title="Conversation" HorizontalOptions="FillAndExpand" SelectedIndexChanged="ChatSelected" BackgroundColor="#253751" TextColor="#F8FAFC" TitleColor="#B4C6DE" />
+     <Button Text="New" Clicked="NewChatClicked" BackgroundColor="#3579D9" TextColor="White" />
+     <Button Text="Refresh" Clicked="RefreshChatClicked" BackgroundColor="#253751" TextColor="#F8FAFC" />
+    </HorizontalStackLayout>
+    <HorizontalStackLayout Spacing="7">
+     <HorizontalStackLayout Spacing="8">
+     <Switch x:Name="AgentModeSwitch" IsToggled="False" IsEnabled="False" OnColor="#3579D9" />
+     <Label Text="Agent Mode · execução contínua" TextColor="#F8FAFC" VerticalTextAlignment="Center" />
+    </HorizontalStackLayout>
+    <Label x:Name="AgentModeLabel" Text="Agent Mode: not connected." TextColor="#82BAFF" FontSize="12" />
+     <Label x:Name="ChatStatus" Text="Connect to your private relay to begin." TextColor="#B4C6DE" FontSize="12" HorizontalOptions="FillAndExpand" VerticalTextAlignment="Center" />
+     <Button Text="Copy conversation" Clicked="CopyConversationClicked" BackgroundColor="#253751" TextColor="#F8FAFC" FontSize="12" />
+    </HorizontalStackLayout>
+    <Border BackgroundColor="#111D2E" Stroke="#334760" StrokeShape="RoundRectangle 12" Padding="8">
+     <ScrollView x:Name="ChatScroll" HeightRequest="420">
+      <VerticalStackLayout x:Name="ChatMessages" Spacing="10" />
+     </ScrollView>
+    </Border>
+    <Label x:Name="ChatAttachmentLabel" Text="No attachment selected for the next message." FontSize="12" TextColor="#B4C6DE" />
+    <Editor x:Name="ChatInput" Placeholder="Peça uma tarefa para a IA executar no projeto" HeightRequest="105" AutoSize="TextChanges" BackgroundColor="#253751" TextColor="#F8FAFC" PlaceholderColor="#B4C6DE" />
+    <HorizontalStackLayout Spacing="8">
+     <Button Text="Send message" Clicked="ChatSendClicked" HorizontalOptions="FillAndExpand" BackgroundColor="#3579D9" TextColor="White" />
+     <Button Text="Clear attachment" Clicked="ClearChatAttachmentClicked" BackgroundColor="#253751" TextColor="#F8FAFC" />
+    </HorizontalStackLayout>
+    <Label Text="Agent Mode runs autonomously through the Relay; tools use your configured Worker access." FontSize="12" TextColor="#B4C6DE" />
+    <Label x:Name="AgentRunStatus" Text="Agent idle · live status updates every 5 seconds" FontSize="12" TextColor="#82BAFF" />
+    <Label x:Name="AgentLastTool" Text="" FontSize="12" TextColor="#B4C6DE" />
+    <Button x:Name="StopAgentButton" Text="Parar agente" Clicked="StopAgentClicked" IsEnabled="False" BackgroundColor="#733241" TextColor="White" />
+   </VerticalStackLayout>
+  </Border>
+  <Border BackgroundColor="#19263B" Stroke="#334760" StrokeShape="RoundRectangle 16" Padding="16">
+   <VerticalStackLayout Spacing="8">
+    <Label Text="Worker device" FontSize="17" FontAttributes="Bold" TextColor="#F8FAFC" />
+    <Picker x:Name="DevicePicker" Title="Select device" BackgroundColor="#253751" TextColor="#F8FAFC" TitleColor="#B4C6DE" />
+    <Picker x:Name="ActionPicker" Title="Action" BackgroundColor="#253751" TextColor="#F8FAFC" TitleColor="#B4C6DE">
+      <Picker.Items><x:String>system.info</x:String><x:String>gpu.info</x:String><x:String>projects.list</x:String><x:String>browser.open</x:String><x:String>browser.read</x:String><x:String>browser.screenshot</x:String><x:String>shell.run</x:String><x:String>process.start</x:String><x:String>process.status</x:String><x:String>process.stop</x:String></Picker.Items>
+    </Picker>
+    <Editor x:Name="ArgumentEntry" Placeholder="URL, shell command or JSON for process.start/status/stop" HeightRequest="78" AutoSize="TextChanges" BackgroundColor="#253751" TextColor="#F8FAFC" PlaceholderColor="#B4C6DE" />
+    <Button Text="Run on worker" Clicked="RunClicked" BackgroundColor="#3579D9" TextColor="White" />
+    <Label Text="process.start accepts JSON: {&quot;program&quot;:&quot;C:\\...\\llama-server.exe&quot;,&quot;arguments&quot;:&quot;...&quot;,&quot;workingDirectory&quot;:&quot;C:\\...&quot;}. To check status: {&quot;pid&quot;:123}." FontSize="11" TextColor="#B4C6DE" />
+   </VerticalStackLayout>
+  </Border>
+  <Border BackgroundColor="#19263B" Stroke="#334760" StrokeShape="RoundRectangle 16" Padding="16">
+   <VerticalStackLayout Spacing="8">
+    <Label Text="Upload for analysis" FontSize="17" FontAttributes="Bold" TextColor="#F8FAFC" />
+    <Label Text="Files, images, videos and app screenshots." FontSize="12" TextColor="#B4C6DE" />
+    <Button Text="Choose file / video" Clicked="PickFileClicked" BackgroundColor="#253751" TextColor="#F8FAFC" />
+    <Button Text="Select photo" Clicked="PickPhotoClicked" BackgroundColor="#253751" TextColor="#F8FAFC" />
+    <Button Text="Take photo" Clicked="CapturePhotoClicked" BackgroundColor="#253751" TextColor="#F8FAFC" />
+    <Button Text="Capture this app" Clicked="CaptureScreenClicked" BackgroundColor="#253751" TextColor="#F8FAFC" />
+    <Button Text="List relay attachments" Clicked="ListUploadsClicked" BackgroundColor="#253751" TextColor="#F8FAFC" />
+   </VerticalStackLayout>
+  </Border>
+  <Border BackgroundColor="#19263B" Stroke="#334760" StrokeShape="RoundRectangle 16" Padding="16">
+   <VerticalStackLayout Spacing="8">
+    <Label Text="Results" FontSize="17" FontAttributes="Bold" TextColor="#F8FAFC" />
+    <Label x:Name="StatusLabel" Text="Ready." TextColor="#82BAFF" />
+    <Image x:Name="ResultImage" IsVisible="False" HeightRequest="240" Aspect="AspectFit" />
+    <Editor x:Name="OutputEditor" IsReadOnly="True" AutoSize="TextChanges" HeightRequest="220" BackgroundColor="#253751" TextColor="#F8FAFC" />
+   </VerticalStackLayout>
+  </Border>
+ </VerticalStackLayout></ScrollView>
+</ContentPage>

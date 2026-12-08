@@ -1,0 +1,54 @@
+name: Build and offline tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build CLI
+        run: dotnet build src/NativoAgent/NativoAgent.csproj --configuration Release
+      - name: Build relay server
+        run: dotnet build src/NativoRelay.Server/NativoRelay.Server.csproj --configuration Release
+      - name: Build relay worker
+        run: dotnet build src/NativoRelay.Worker/NativoRelay.Worker.csproj --configuration Release
+      - name: Workspace tests
+        run: dotnet run --project tests/NativoAgent.WorkspaceTests/NativoAgent.WorkspaceTests.csproj --configuration Release
+      - name: Chat storage tests
+        run: dotnet run --project tests/NativoAgent.ChatTests/NativoAgent.ChatTests.csproj --configuration Release
+      - name: Public source screening
+        run: python scripts/verify-public-source.py
+      - name: CLI option and reasoning tests
+        run: dotnet run --project tests/NativoAgent.CliTests/NativoAgent.CliTests.csproj --configuration Release
+      - name: CLI help and version smoke test
+        shell: pwsh
+        run: |
+          $helpText = dotnet run --no-build --configuration Release --project src/NativoAgent/NativoAgent.csproj -- --help | Out-String
+          $version = dotnet run --no-build --configuration Release --project src/NativoAgent/NativoAgent.csproj -- --version | Out-String
+          if ($LASTEXITCODE -ne 0 -or $helpText -notmatch 'nativoagent chat' -or $version -notmatch '0.9.0') { throw 'CLI smoke test failed' }
+
+      - name: Validate Linux installer shell syntax
+        if: runner.os == 'Linux'
+        run: bash -n installers/linux/install-linux.sh
+      - name: Validate Windows installer PowerShell syntax
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $parseErrors = $null
+          $null = [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path 'installers/windows/Install-Windows.ps1').Path, [ref]$tokens, [ref]$parseErrors)
+          if ($parseErrors -and $parseErrors.Count -gt 0) { throw ($parseErrors | Out-String) }

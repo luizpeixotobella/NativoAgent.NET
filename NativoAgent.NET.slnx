@@ -1,0 +1,10 @@
+<Solution>
+  <Project Path="src/NativoAgent.Browser/NativoAgent.Browser.csproj" />
+  <Project Path="src/NativoAgent/NativoAgent.csproj" />
+  <Project Path="src/NativoRelay.Server/NativoRelay.Server.csproj" />
+  <Project Path="src/NativoRelay.Worker/NativoRelay.Worker.csproj" />
+  <Project Path="tests/NativoAgent.WorkspaceTests/NativoAgent.WorkspaceTests.csproj" />
+  <Project Path="tests/NativoAgent.WorkerTests/NativoAgent.WorkerTests.csproj" />
+  <Project Path="tests/NativoAgent.ChatTests/NativoAgent.ChatTests.csproj" />
+  <Project Path="tests/NativoAgent.CliTests/NativoAgent.CliTests.csproj" />
+</Solution>
