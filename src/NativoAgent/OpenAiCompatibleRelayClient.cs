@@ -32,13 +32,20 @@ internal sealed class OpenAiCompatibleRelayClient : IDisposable
         try
         {
             var origin = new Uri(_ghostUrl).GetLeftPart(UriPartial.Authority);
-            using HttpResponseMessage check = await _http.GetAsync(origin + "/health", timeout.Token);
+            var key = GhostLocal.Key(_ghostUrl, null);
+            async Task<HttpResponseMessage> ProbeAsync(string path)
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Get, origin + path);
+                if (key is not null) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
+                return await _http.SendAsync(request, timeout.Token);
+            }
+            using HttpResponseMessage check = await ProbeAsync("/health");
             if (check.IsSuccessStatusCode) return true;
             // Some OpenAI-compatible backends don't expose llama.cpp's /health.
-            using HttpResponseMessage models = await _http.GetAsync(origin + "/v1/models", timeout.Token);
+            using HttpResponseMessage models = await ProbeAsync("/v1/models");
             return models.IsSuccessStatusCode;
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or UriFormatException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or UriFormatException or IOException or UnauthorizedAccessException or InvalidOperationException or FormatException)
         { return false; }
     }
 
@@ -68,7 +75,7 @@ internal sealed class OpenAiCompatibleRelayClient : IDisposable
             ["messages"] = messages,
             ["stream"] = false
         };
-        if (provider == "api") ReasoningSettings.ApplyToChat(payload, _reasoning);
+        if (provider == "api" && !GhostLocal.Matches(url)) ReasoningSettings.ApplyToChat(payload, _reasoning);
         if (provider == "ghost")
             payload["max_tokens"] = GhostSmartContext.ReadOutputLimit();
         // llama.cpp supports OpenAI-compatible SSE chunks. Relay them incrementally,
@@ -123,7 +130,7 @@ internal sealed class OpenAiCompatibleRelayClient : IDisposable
             ["parallel_tool_calls"] = false,
             ["stream"] = false
         };
-        if (provider == "api") ReasoningSettings.ApplyToChat(payload, _reasoning);
+        if (provider == "api" && !GhostLocal.Matches(url)) ReasoningSettings.ApplyToChat(payload, _reasoning);
         else payload["max_tokens"] = GhostAgentOutputLimit();
         string raw = await PostAsync(url, payload, provider, cancellationToken);
         using JsonDocument json = JsonDocument.Parse(raw);
@@ -201,7 +208,9 @@ internal sealed class OpenAiCompatibleRelayClient : IDisposable
     private async Task<string> StreamGhostAsync(string url, Dictionary<string, object?> payload,
         Func<string, Task> onTextDelta, CancellationToken cancellationToken)
     {
+        GhostLocal.Prepare(url, payload);
         using var req = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(payload) };
+        if (GhostLocal.Key(url, null) is { } key) req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
         using var response = await _http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         if (!response.IsSuccessStatusCode)
             throw new HttpRequestException($"Ghost HTTP {(int)response.StatusCode}; review local model settings.",
@@ -256,14 +265,16 @@ internal sealed class OpenAiCompatibleRelayClient : IDisposable
     private async Task<string> PostAsync(string url, Dictionary<string, object?> payload,
         string provider, CancellationToken cancellationToken)
     {
+        GhostLocal.Prepare(url, payload);
         async Task<HttpResponseMessage> SendAsync()
         {
             using var req = new HttpRequestMessage(HttpMethod.Post, url)
             {
                 Content = JsonContent.Create(payload)
             };
-            if (provider == "api" && !string.IsNullOrWhiteSpace(_apiKey))
-                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _apiKey);
+            var key = GhostLocal.Key(url, provider == "api" ? _apiKey : null);
+            if (!string.IsNullOrWhiteSpace(key))
+                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
             return await _http.SendAsync(req, cancellationToken);
         }
         using HttpResponseMessage response = await SendAsync();

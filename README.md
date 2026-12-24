@@ -1,5 +1,13 @@
 # v1.3.5 — Native Agent (preview)
 
+### Relay startup and workspace privacy
+
+Heartbeat and Dreaming are scheduled by default. The first run occurs after each full interval of Relay uptime. Check the authenticated GET /api/chat/status response under routines. Set either variable to off in service.env before starting the Relay to disable it.
+
+- NATIVO_RELAY_HEARTBEAT (30 minutes): counts open HEARTBEAT.md items (up to 20); never executes them or logs their content.
+- NATIVO_RELAY_DREAMING (24 hours): **sends MEMORY.md excerpts and recent daily notes to the configured chat provider**, which may be remote and billable. Set NATIVO_RELAY_DREAMING=off if this is not appropriate. With daily notes present, it requests a tool-free reflection and appends it to DREAMS.md for review, without editing MEMORY.md. Unchanged inputs are skipped within the same process.
+- GhostJI: for http://127.0.0.1:18792/v1/chat/completions only, the CLI and Relay load a raw Bearer key from NATIVO_GHOST_KEY_FILE (Windows default if present: D:\GhostJI\engine.key). Keep the file private and readable by the service account. Other API endpoints retain their existing credentials. Never use the phone token as a model key.
+
 A volta ao fluxo simples: a IA usa o shell real da máquina Worker (PowerShell/Bash) e navegador, com as permissões do usuário conectado. Não há ferramentas workspace.list/read/write/build expostas no chat, nem bloqueio por pasta, extensão, lote ou repetição. A pasta configurada serve somente como diretório inicial.
 
 - Uma única conversa de ferramentas, sem reconstruir prompts a cada oito ações. A IA decide quando responder.

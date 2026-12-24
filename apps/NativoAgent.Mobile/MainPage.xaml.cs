@@ -327,12 +327,12 @@ public partial class MainPage : ContentPage
             if (text.Length == 0) throw new InvalidOperationException("Enter a message.");
             string id = _chatIds[ChatPicker.SelectedIndex];
             string? attachment = _pendingChatAttachment;
-            if (AgentModeSwitch.IsToggled && attachment is not null)
-                throw new InvalidOperationException("Agent Mode currently accepts text-only tasks. Clear the attachment first.");
             string requestText = AgentModeSwitch.IsToggled &&
                 !text.StartsWith("/agent ", StringComparison.OrdinalIgnoreCase)
                 ? "/agent " + text : text;
             bool isAgent = requestText.StartsWith("/agent ", StringComparison.OrdinalIgnoreCase);
+            if (isAgent && attachment is not null)
+                throw new InvalidOperationException("Agent Mode accepts text only. Clear the attachment or send it in regular chat with OAuth.");
             if (isAgent)
             {
                 using var run = await _relay.PostAsync($"api/chat/sessions/{id}/agent",
@@ -363,15 +363,16 @@ public partial class MainPage : ContentPage
                 // answer locally to help the user understand an interrupted stream.
                 string visible = bubble.Text ?? "";
                 bubble.Text = visible.Length > 0 && visible != "..."
-                    ? visible + "\n\n[Response interrupted. The chat turn was not saved.]"
+                    ? visible + "\n\n[Response interrupted. Refresh history before retrying.]"
                     : "Could not complete the response. Check the relay status and try again.";
-                ChatInput.Text = text;
+                if (string.IsNullOrEmpty(ChatInput.Text)) ChatInput.Text = text;
+                ChatStatus.Text = "Connection interrupted. Refresh history before retrying.";
                 throw;
             }
             bubble.Text = answer;
             await ScrollToChatEndAsync();
-            _pendingChatAttachment = null;
-            ChatAttachmentLabel.Text = "No attachment selected for the next message.";
+            if (_pendingChatAttachment == attachment) _pendingChatAttachment = null;
+            if (_pendingChatAttachment is null) ChatAttachmentLabel.Text = "No attachment selected for the next message.";
             ChatStatus.Text = "Response received. History saved on the relay.";
             await RefreshChatSessionsAsync(id);
         }

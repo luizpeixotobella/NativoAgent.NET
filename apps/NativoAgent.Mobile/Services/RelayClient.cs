@@ -56,7 +56,6 @@ internal sealed class RelayClient
         var accumulated = new StringBuilder();
         string? kind = null;
         string? data = null;
-        string? completed = null;
         string? line;
         while ((line = await reader.ReadLineAsync(cancellationToken)) is not null)
         {
@@ -72,18 +71,20 @@ internal sealed class RelayClient
             }
             else if (kind == "status" && packet.RootElement.TryGetProperty("message", out var status))
                 onStatus?.Invoke(status.GetString() ?? "Working...");
-            else if (kind == "done") completed = packet.RootElement.GetProperty("reply").GetString() ?? "";
+            else if (kind == "done") return packet.RootElement.GetProperty("reply").GetString() ?? "";
             else if (kind == "error") throw new InvalidOperationException(packet.RootElement.GetProperty("message").GetString());
             kind = null;
             data = null;
         }
-        return completed ?? throw new IOException("The stream ended before the response was complete.");
+        throw new IOException("The stream ended before the response was complete.");
     }
 
     private static async Task CheckAsync(HttpResponseMessage response)
     {
         if (!response.IsSuccessStatusCode)
         {
+            if ((int)response.StatusCode is 401 or 403)
+                throw new HttpRequestException("Relay access denied. Check the phone token in connection settings.", null, response.StatusCode);
             string message = await response.Content.ReadAsStringAsync();
             throw new HttpRequestException($"HTTP {(int)response.StatusCode}: {message[..Math.Min(250, message.Length)]}");
         }

@@ -26,6 +26,8 @@ builder.Services.AddSingleton<RelayState>();
 builder.Services.AddSingleton<AgentWorkerBridge>();
 builder.Services.AddSingleton<RelayChatService>();
 builder.Services.AddSingleton<ChatAgentRunner>();
+builder.Services.AddSingleton<RelayRoutines>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<RelayRoutines>());
 // dotnet run --project from the repository root must still serve the phone PWA.
 string repositoryWebRoot = Path.Combine(Directory.GetCurrentDirectory(), "src", "NativoRelay.Server", "wwwroot");
 if (Directory.Exists(repositoryWebRoot))
@@ -168,6 +170,7 @@ app.MapGet("/api/chat/status", async Task<IResult> (HttpContext c) =>
     if (!ChatOperator(c)) return Results.Unauthorized();
     bool providerOnline = await agentChat.ProviderOnlineAsync(c.RequestAborted);
     return Results.Ok(new { loggedIn = agentChat.IsLoggedIn, providerOnline,
+        routines = c.RequestServices.GetRequiredService<RelayRoutines>().Status,
         workspace = agentChat.Workspace, model = agentChat.Model, provider = agentChat.Provider,
         toolsEnabled = agentBridge.Available && agentChat.IsLoggedIn && (agentChat.Provider is "oauth" or "api" or "ghost"),
         agentStatus = agentBridge.Status,

@@ -96,6 +96,35 @@ try
     }
     catch (ArgumentException) { /* The current user message must never be silently truncated. */ }
     Environment.SetEnvironmentVariable("NATIVO_CHAT_PROVIDER", "oauth");
+    Environment.SetEnvironmentVariable("NATIVO_CHAT_PROVIDER", "api");
+    Environment.SetEnvironmentVariable("NATIVO_RELAY_API_KEY", "test-only");
+    using (var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0))
+    {
+        listener.Start();
+        int port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+        Environment.SetEnvironmentVariable("NATIVO_RELAY_API_URL", $"http://127.0.0.1:{port}/v1/chat/completions");
+        using var chat = new RelayChatService();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        File.WriteAllText(Path.Combine(chat.Workspace, "HEARTBEAT.md"), "- [ ] check\n- [x] done");
+        if (chat.OpenHeartbeatItems() != 1 || await chat.DreamAsync(timeout.Token))
+            throw new InvalidOperationException("Unexpected heartbeat count or dream without notes.");
+        File.WriteAllText(Path.Combine(chat.Workspace, "memory", "2026-01-01.md"), "Example note");
+        var dream = chat.DreamAsync(timeout.Token);
+        using var peer = await listener.AcceptTcpClientAsync(timeout.Token);
+        using var stream = peer.GetStream();
+        using var reader = new StreamReader(stream);
+        bool bearer = false;
+        while (await reader.ReadLineAsync(timeout.Token) is { Length: > 0 } header)
+            bearer |= header == "Authorization: Bearer test-only";
+        if (!bearer) throw new InvalidOperationException("Missing API bearer.");
+        const string body = """{"choices":[{"message":{"content":"Example reflection"}}]}""";
+        await stream.WriteAsync(System.Text.Encoding.ASCII.GetBytes(
+            $"HTTP/1.1 200 OK\r\nContent-Length: {body.Length}\r\nConnection: close\r\n\r\n{body}"), timeout.Token);
+        if (!await dream || await chat.DreamAsync(timeout.Token) ||
+            !File.ReadAllText(Path.Combine(chat.Workspace, "DREAMS.md")).Contains("Example reflection"))
+            throw new InvalidOperationException("Dream not saved or duplicated.");
+    }
+    Environment.SetEnvironmentVariable("NATIVO_CHAT_PROVIDER", "oauth");
     // Test cross-instance reload (smartphone/Windows consume same persisted chat list).
     using (var reloaded = new RelayChatService())
     {

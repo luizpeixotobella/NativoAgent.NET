@@ -11,7 +11,8 @@ internal sealed class ChatClient : IDisposable
 
     public ChatClient(AgentSettings settings)
     {
-        _settings = settings;
+        _settings = settings with { ApiKey = GhostLocal.Key(settings.ApiUrl, settings.ApiKey) };
+        if (GhostLocal.Matches(settings.ApiUrl)) _http.Timeout = TimeSpan.FromMinutes(15);
         ReasoningEffort = settings.ReasoningEffort;
     }
 
@@ -91,7 +92,8 @@ internal sealed class ChatClient : IDisposable
             payload["tool_choice"] = "auto";
         }
 
-        ReasoningSettings.ApplyToChat(payload, ReasoningEffort);
+        if (GhostLocal.Matches(_settings.ApiUrl)) GhostLocal.Prepare(_settings.ApiUrl, payload);
+        else ReasoningSettings.ApplyToChat(payload, ReasoningEffort);
 
         using var request = new HttpRequestMessage(HttpMethod.Post, _settings.ApiUrl)
         {

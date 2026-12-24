@@ -445,6 +445,31 @@ public sealed class RelayChatService : IDisposable
         return new RelayAgentStep(string.Join("\n", text), calls, continuations, incomplete);
     }
 
+    public int OpenHeartbeatItems() => _workspace.HeartbeatTasks().Split('\n', StringSplitOptions.RemoveEmptyEntries).Length;
+
+    private string? _lastDream;
+    private readonly SemaphoreSlim _dreamLock = new(1, 1);
+
+    public async Task<bool> DreamAsync(CancellationToken ct)
+    {
+        await _dreamLock.WaitAsync(ct);
+        try
+        {
+            if (!IsLoggedIn || !_workspace.HasDailyNotes()) return false;
+            string notes = _workspace.DreamMaterial();
+            string hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(notes)));
+            if (hash == _lastDream) return false;
+            string report = await AnswerAsync([new { role = "user", content = notes }],
+                AgentApp.DreamInstructions, null, ct);
+            ct.ThrowIfCancellationRequested();
+            if (string.IsNullOrWhiteSpace(report)) return false;
+            _workspace.SaveDream(report);
+            _lastDream = hash;
+            return true;
+        }
+        finally { _dreamLock.Release(); }
+    }
+
     private async Task<string> AnswerAsync(IReadOnlyList<object> input, string instructions,
         Func<string, Task>? onDelta, CancellationToken ct)
     {
@@ -552,7 +577,7 @@ public sealed class RelayChatService : IDisposable
     }
     public void Dispose()
     {
-        _client.Dispose(); _compatible.Dispose(); _auth.Dispose(); _modelLock.Dispose();
+        _client.Dispose(); _compatible.Dispose(); _auth.Dispose(); _modelLock.Dispose(); _dreamLock.Dispose();
         foreach (var gate in _locks.Values) gate.Dispose();
     }
 }

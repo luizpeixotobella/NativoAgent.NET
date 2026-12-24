@@ -225,9 +225,20 @@ internal sealed class ChatAgentRunner
         }
         catch (Exception ex)
         {
-            Update(run, s => { s.Status = "error"; s.Latest = $"Agent error ({ex.GetType().Name})."; });
             Console.Error.WriteLine($"[ChatAgentRunner] {ex.GetType().Name} at {ex.TargetSite?.DeclaringType?.FullName}.{ex.TargetSite?.Name}.");
-            final = $"Agent interrupted by {ex.GetType().Name}. Check the server log.";
+            final = ex switch
+            {
+                HttpRequestException { StatusCode: System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden }
+                    => "Access denied upstream. Check provider credentials on the Relay, not the phone token.",
+                HttpRequestException { StatusCode: System.Net.HttpStatusCode.TooManyRequests }
+                    => "Request limit reached. Check quota or wait before retrying.",
+                HttpRequestException { StatusCode: { } code }
+                    => $"Upstream HTTP {(int)code}. Check the Relay endpoint and model configuration.",
+                HttpRequestException => "Connection failed. Check network and model availability on the Relay.",
+                OperationCanceledException => "Request timed out. Check run history before retrying.",
+                _ => $"Agent interrupted by {ex.GetType().Name}. Check the server log."
+            };
+            Update(run, s => { s.Status = "error"; s.Latest = final; });
         }
         finally
         {
